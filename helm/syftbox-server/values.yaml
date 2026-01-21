@@ -1,0 +1,169 @@
+# SyftBox Server Helm Chart - Default Values
+# This file contains the default configuration for the SyftBox server deployment.
+
+# -- Container image configuration
+image:
+  # -- Docker image repository
+  # Build with: docker build -f docker/Dockerfile.server -t <repo>/syftbox-server .
+  # Examples:
+  #   - Docker Hub: openmined/syftbox-server
+  #   - GHCR: ghcr.io/openmined/syftbox-server
+  #   - ACR: myregistry.azurecr.io/syftbox-server
+  #   - ECR: 123456789.dkr.ecr.region.amazonaws.com/syftbox-server
+  repository: openmined/syftbox-server
+  # -- Docker image tag (defaults to Chart appVersion)
+  tag: ""
+  # -- Image pull policy
+  pullPolicy: IfNotPresent
+
+# -- Image pull secrets for private registries
+# Example:
+#   imagePullSecrets:
+#     - name: my-registry-secret
+imagePullSecrets: []
+
+# -- Deployment type: "deployment" or "statefulset"
+# Use "statefulset" for production (stable network identity and storage)
+deploymentType: "deployment"
+
+# -- Server configuration
+server:
+  # -- Server port (Go server uses 8080)
+  port: 8080
+  # -- Environment mode: DEV or PROD
+  env: "PROD"
+  # -- Domain name for the server
+  domain: ""
+  # -- HTTP listen address
+  httpAddr: "0.0.0.0:8080"
+  # -- Enable authentication (set to "0" to disable)
+  authEnabled: "1"
+  # -- Enable email notifications (set to "0" to disable)
+  emailEnabled: "0"
+  # -- Additional environment variables
+  # Example:
+  #   extraEnv:
+  #     - name: DEBUG
+  #       value: "true"
+  extraEnv: []
+
+# -- Blob storage configuration (MinIO/S3)
+blobStore:
+  # -- Enable external blob storage (MinIO/S3)
+  enabled: false
+  # -- S3 endpoint URL
+  endpoint: ""
+  # -- S3 bucket name
+  bucket: "syftbox"
+  # -- S3 access key (use secret in production)
+  accessKey: ""
+  # -- S3 secret key (use secret in production)
+  secretKey: ""
+  # -- Use existing secret for S3 credentials
+  existingSecret: ""
+  # -- Key in secret for access key
+  accessKeyKey: "access-key"
+  # -- Key in secret for secret key
+  secretKeyKey: "secret-key"
+
+# -- Kubernetes Service configuration
+service:
+  # -- Service type: ClusterIP, NodePort, or LoadBalancer
+  type: ClusterIP
+  # -- Service port
+  port: 8080
+  # -- NodePort (only used when service.type is NodePort)
+  nodePort: ""
+  # -- Service annotations
+  annotations: {}
+    # prometheus.io/scrape: "true"
+    # prometheus.io/port: "8080"
+
+# -- Headless service configuration (required for StatefulSet)
+headlessService:
+  # -- Enable headless service
+  enabled: true
+  # -- Headless service port
+  port: 8080
+
+# -- Ingress configuration for external access
+ingress:
+  # -- Enable ingress
+  enabled: false
+  # -- Ingress class name
+  className: ""
+  # -- Ingress annotations
+  annotations: {}
+    # kubernetes.io/ingress.class: nginx
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+  # -- Ingress hosts configuration
+  hosts: []
+    # - host: syftbox.example.com
+    #   paths:
+    #     - path: /
+    #       pathType: Prefix
+  # -- TLS configuration
+  tls: []
+    # - secretName: syftbox-tls
+    #   hosts:
+    #     - syftbox.example.com
+
+# -- Persistent storage configuration
+persistence:
+  # -- Enable persistent storage
+  enabled: true
+  # -- Use existing PVC (only for deployment type)
+  existingClaim: ""
+  # -- Storage class name (leave empty for default)
+  storageClass: ""
+  # -- Access mode
+  accessMode: ReadWriteOnce
+  # -- Storage size
+  size: 10Gi
+  # -- PVC annotations
+  annotations: {}
+
+# -- Resource requests and limits
+resources:
+  limits:
+    cpu: 2000m
+    memory: 4Gi
+  requests:
+    cpu: 500m
+    memory: 1Gi
+
+# -- Service account configuration
+serviceAccount:
+  # -- Create service account
+  create: false
+  # -- Service account annotations
+  annotations: {}
+  # -- Service account name (generated if not set)
+  name: ""
+
+# -- Pod annotations
+podAnnotations: {}
+
+# -- Pod security context
+podSecurityContext: {}
+  # fsGroup: 1000
+
+# -- Container security context
+securityContext: {}
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+# -- Node selector
+nodeSelector: {}
+
+# -- Pod tolerations
+tolerations: []
+
+# -- Pod affinity rules
+affinity: {}
+
+# -- Override chart name
+nameOverride: ""
+
+# -- Override fully qualified app name
+fullnameOverride: ""

@@ -1,0 +1,27 @@
+# Development configuration for SyftBox Server
+# Auth disabled for local development
+
+image:
+  repository: openmined/syftbox-server
+  tag: latest
+  pullPolicy: Always
+
+deploymentType: deployment
+
+server:
+  port: 8080
+  env: DEV
+  authEnabled: "0"
+  emailEnabled: "0"
+
+persistence:
+  enabled: true
+  size: 2Gi
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 256Mi

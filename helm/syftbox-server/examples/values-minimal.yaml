@@ -1,0 +1,14 @@
+# Minimal configuration for SyftBox Server
+# Use this for quick testing or development
+
+image:
+  repository: openmined/syftbox-server
+  tag: latest
+
+server:
+  env: DEV
+  authEnabled: "0"
+
+persistence:
+  enabled: true
+  size: 5Gi

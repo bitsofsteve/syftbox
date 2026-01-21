@@ -1,0 +1,127 @@
+# SyftBox Client Helm Chart - Default Values
+# This file contains the default configuration for the SyftBox client deployment.
+
+# -- Container image configuration
+image:
+  # -- Docker image repository
+  # Build with: docker build -f docker/Dockerfile.client -t <repo>/syftbox-client .
+  # For data science variant: docker build -f docker/Dockerfile.client.ds -t <repo>/syftbox-client-ds .
+  # Examples:
+  #   - Docker Hub: openmined/syftbox-client
+  #   - GHCR: ghcr.io/openmined/syftbox-client
+  #   - ACR: myregistry.azurecr.io/syftbox-client
+  #   - ECR: 123456789.dkr.ecr.region.amazonaws.com/syftbox-client
+  repository: openmined/syftbox-client
+  # -- Docker image tag (defaults to Chart appVersion)
+  tag: ""
+  # -- Image pull policy
+  pullPolicy: IfNotPresent
+
+# -- Image pull secrets for private registries
+# Example:
+#   imagePullSecrets:
+#     - name: my-registry-secret
+imagePullSecrets: []
+
+# -- Deployment type: "deployment" or "statefulset"
+# Use "statefulset" for production (stable network identity and storage)
+deploymentType: "deployment"
+
+# -- Client configuration
+client:
+  # -- Client email identity (required)
+  # The email is passed as an argument to the entrypoint
+  email: "user@example.com"
+
+  # -- Server connection settings
+  server:
+    # -- Full URL to the SyftBox server
+    # For in-cluster: http://<release>-syftbox-server.<namespace>.svc.cluster.local:8080
+    # For external: https://syftbox.example.com
+    url: "http://syftbox-server:8080"
+
+  # -- Daemon API port (Go client uses 7938)
+  daemonPort: 7938
+
+  # -- Additional environment variables
+  # Example:
+  #   extraEnv:
+  #     - name: DEBUG
+  #       value: "true"
+  extraEnv: []
+
+# -- Daemon service configuration (exposes client daemon API)
+daemonService:
+  # -- Enable daemon service
+  enabled: false
+  # -- Service type
+  type: ClusterIP
+  # -- Service port
+  port: 7938
+
+# -- Headless service configuration (required for StatefulSet)
+headlessService:
+  # -- Enable headless service
+  enabled: true
+  # -- Headless service port
+  port: 7938
+
+# -- Persistent storage configuration
+persistence:
+  # -- Enable persistent storage
+  enabled: true
+  # -- Use existing PVC (only for deployment type)
+  existingClaim: ""
+  # -- Storage class name (leave empty for default)
+  storageClass: ""
+  # -- Access mode
+  accessMode: ReadWriteOnce
+  # -- Storage size
+  size: 5Gi
+  # -- PVC annotations
+  annotations: {}
+
+# -- Resource requests and limits
+resources:
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+# -- Service account configuration
+serviceAccount:
+  # -- Create service account
+  create: false
+  # -- Service account annotations
+  annotations: {}
+  # -- Service account name (generated if not set)
+  name: ""
+
+# -- Pod annotations
+podAnnotations: {}
+
+# -- Pod security context
+podSecurityContext: {}
+  # fsGroup: 1000
+
+# -- Container security context
+securityContext: {}
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+# -- Node selector
+nodeSelector: {}
+
+# -- Pod tolerations
+tolerations: []
+
+# -- Pod affinity rules
+affinity: {}
+
+# -- Override chart name
+nameOverride: ""
+
+# -- Override fully qualified app name
+fullnameOverride: ""

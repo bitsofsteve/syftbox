@@ -1,0 +1,59 @@
+# Production configuration for SyftBox Server
+# Includes ingress, TLS, and production-grade resources
+
+image:
+  repository: openmined/syftbox-server
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+deploymentType: statefulset
+
+server:
+  port: 8080
+  env: PROD
+  domain: syftbox.example.com
+  authEnabled: "1"
+  emailEnabled: "0"
+
+service:
+  type: ClusterIP
+  port: 8080
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: syftbox.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: syftbox-server-tls
+      hosts:
+        - syftbox.example.com
+
+# Optional: Enable blob storage
+# blobStore:
+#   enabled: true
+#   endpoint: "http://minio:9000"
+#   bucket: "syftbox"
+#   existingSecret: "minio-credentials"
+
+persistence:
+  enabled: true
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 100Gi
+
+resources:
+  limits:
+    cpu: 4000m
+    memory: 8Gi
+  requests:
+    cpu: 2000m
+    memory: 4Gi

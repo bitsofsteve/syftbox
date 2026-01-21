@@ -1,0 +1,19 @@
+apiVersion: v2
+name: syftbox-server
+description: A Helm chart for deploying SyftBox server on Kubernetes
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/OpenMined/syftbox
+icon: https://raw.githubusercontent.com/OpenMined/PySyft/dev/docs/img/title_syft_light.png
+sources:
+  - https://github.com/OpenMined/syftbox
+keywords:
+  - syftbox
+  - openmined
+  - privacy
+  - federated-learning
+  - data-science
+maintainers:
+  - name: OpenMined
+    url: https://openmined.org

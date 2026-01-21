@@ -1,0 +1,240 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "image": {
+      "type": "object",
+      "description": "Container image configuration",
+      "properties": {
+        "repository": {
+          "type": "string",
+          "description": "Docker image repository"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Docker image tag"
+        },
+        "pullPolicy": {
+          "type": "string",
+          "enum": ["Always", "IfNotPresent", "Never"],
+          "description": "Image pull policy"
+        }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "description": "Image pull secrets for private registries",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "deploymentType": {
+      "type": "string",
+      "enum": ["deployment", "statefulset"],
+      "description": "Type of workload to deploy"
+    },
+    "client": {
+      "type": "object",
+      "description": "SyftBox client configuration",
+      "properties": {
+        "server": {
+          "type": "object",
+          "description": "Server connection configuration",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "Full URL to the SyftBox server"
+            },
+            "host": {
+              "type": "string",
+              "description": "Server hostname (used if url is empty)"
+            },
+            "port": {
+              "type": "integer",
+              "description": "Server port (used if url is empty)"
+            }
+          }
+        },
+        "email": {
+          "type": "string",
+          "description": "Client email identity"
+        },
+        "jupyterToken": {
+          "type": "string",
+          "description": "Jupyter notebook authentication token"
+        },
+        "configPath": {
+          "type": "string",
+          "description": "Path to config file inside container"
+        },
+        "config": {
+          "type": "object",
+          "description": "Client configuration values",
+          "properties": {
+            "client_id": {
+              "type": "string",
+              "description": "Unique client identifier"
+            },
+            "log_level": {
+              "type": "string",
+              "enum": ["debug", "info", "warning", "error"],
+              "description": "Logging level"
+            },
+            "enable_metrics": {
+              "type": "boolean",
+              "description": "Enable metrics collection"
+            }
+          }
+        },
+        "extraEnv": {
+          "type": "array",
+          "description": "Additional environment variables",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "required": ["email"]
+    },
+    "jupyter": {
+      "type": "object",
+      "description": "Jupyter notebook configuration",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable Jupyter notebook server"
+        },
+        "service": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["ClusterIP", "NodePort", "LoadBalancer"]
+            },
+            "port": {
+              "type": "integer"
+            },
+            "nodePort": {
+              "type": "string"
+            }
+          }
+        },
+        "ingress": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Enable ingress for Jupyter"
+            },
+            "className": {
+              "type": "string",
+              "description": "Ingress class name"
+            },
+            "baseDomain": {
+              "type": "string",
+              "description": "Base domain for auto-generated hostname"
+            },
+            "annotations": {
+              "type": "object",
+              "description": "Ingress annotations"
+            },
+            "tls": {
+              "type": "array",
+              "description": "TLS configuration"
+            }
+          }
+        }
+      }
+    },
+    "headlessService": {
+      "type": "object",
+      "description": "Headless service configuration for StatefulSet",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "port": {
+          "type": "integer"
+        }
+      }
+    },
+    "persistence": {
+      "type": "object",
+      "description": "Persistent storage configuration",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Enable persistent storage"
+        },
+        "existingClaim": {
+          "type": "string",
+          "description": "Use existing PVC"
+        },
+        "storageClass": {
+          "type": "string",
+          "description": "Storage class name"
+        },
+        "accessMode": {
+          "type": "string",
+          "enum": ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany"]
+        },
+        "size": {
+          "type": "string",
+          "description": "Storage size"
+        },
+        "annotations": {
+          "type": "object"
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "description": "Resource requests and limits",
+      "properties": {
+        "limits": {
+          "type": "object",
+          "properties": {
+            "cpu": { "type": "string" },
+            "memory": { "type": "string" }
+          }
+        },
+        "requests": {
+          "type": "object",
+          "properties": {
+            "cpu": { "type": "string" },
+            "memory": { "type": "string" }
+          }
+        }
+      }
+    },
+    "serviceAccount": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "boolean" },
+        "annotations": { "type": "object" },
+        "name": { "type": "string" }
+      }
+    },
+    "podAnnotations": { "type": "object" },
+    "podSecurityContext": { "type": "object" },
+    "securityContext": { "type": "object" },
+    "nodeSelector": { "type": "object" },
+    "tolerations": { "type": "array" },
+    "affinity": { "type": "object" },
+    "nameOverride": { "type": "string" },
+    "fullnameOverride": { "type": "string" }
+  }
+}

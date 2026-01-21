@@ -1,0 +1,14 @@
+# Minimal configuration for SyftBox Client
+
+image:
+  repository: openmined/syftbox-client
+  tag: latest
+
+client:
+  email: "user@example.com"
+  server:
+    url: "http://syftbox-server-syftbox-server:8080"
+
+persistence:
+  enabled: true
+  size: 2Gi
