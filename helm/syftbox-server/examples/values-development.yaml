@@ -16,14 +16,13 @@ server:
   emailEnabled: "0"
 
 # Blob storage is REQUIRED - configure MinIO or S3
-# For local development, use MinIO:
-#   helm install minio bitnami/minio --set auth.rootUser=minioadmin --set auth.rootPassword=minioadmin
+# These are the official dev credentials from syftbox/minio/init.d/setup.sh
 blobStore:
   bucketName: "syftbox-local"
   region: "us-east-1"
   endpoint: "http://minio:9000"
-  accessKey: "minioadmin"
-  secretKey: "minioadmin"
+  accessKey: "ptSLdKiwOi2LYQFZYEZ6"
+  secretKey: "GMDvYrAhWDkB2DyFMn8gU8I8Bg0fT3JGT6iEB7P8"
 
 persistence:
   enabled: true

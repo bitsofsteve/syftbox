@@ -35,8 +35,16 @@ docker push myregistry/syftbox-server:latest
 
 ### Step 1: Deploy MinIO (or use existing S3)
 
-The SyftBox server **requires** S3-compatible blob storage. For local development, deploy MinIO:
+The SyftBox server **requires** S3-compatible blob storage.
 
+**Option A: Use the syftbox docker-compose (simplest for local dev)**
+```bash
+# From the syftbox repo
+cd syftbox/docker
+docker-compose up minio
+```
+
+**Option B: Deploy MinIO to Kubernetes**
 ```bash
 # Install MinIO using Bitnami chart
 helm repo add bitnami https://charts.bitnami.com/bitnami
@@ -46,6 +54,17 @@ helm install minio bitnami/minio \
   --set auth.rootUser=minioadmin \
   --set auth.rootPassword=minioadmin \
   --set defaultBuckets=syftbox-local
+
+# Then create the service account with official credentials
+# (or use the minio/init.d/setup.sh script from syftbox repo)
+```
+
+**Official dev credentials** (from `syftbox/minio/init.d/setup.sh`):
+```
+Bucket: syftbox-local
+Region: us-east-1
+Access Key: ptSLdKiwOi2LYQFZYEZ6
+Secret Key: GMDvYrAhWDkB2DyFMn8gU8I8Bg0fT3JGT6iEB7P8
 ```
 
 ### Step 2: Deploy the Server
@@ -126,13 +145,15 @@ The SyftBox server **requires** S3-compatible blob storage. This is not optional
 
 ### Option 1: MinIO (Local/Development)
 
+Using the official dev credentials from `syftbox/minio/init.d/setup.sh`:
+
 ```yaml
 blobStore:
   bucketName: "syftbox-local"
   region: "us-east-1"
   endpoint: "http://minio:9000"
-  accessKey: "minioadmin"
-  secretKey: "minioadmin"
+  accessKey: "ptSLdKiwOi2LYQFZYEZ6"
+  secretKey: "GMDvYrAhWDkB2DyFMn8gU8I8Bg0fT3JGT6iEB7P8"
 ```
 
 ### Option 2: AWS S3

@@ -11,13 +11,13 @@ server:
   authEnabled: "0"
 
 # Blob storage is REQUIRED - configure MinIO or S3
+# These are the official dev credentials from syftbox/minio/init.d/setup.sh
 blobStore:
   bucketName: "syftbox-local"
   region: "us-east-1"
-  # For MinIO running in the same cluster:
   endpoint: "http://minio:9000"
-  accessKey: "minioadmin"
-  secretKey: "minioadmin"
+  accessKey: "ptSLdKiwOi2LYQFZYEZ6"
+  secretKey: "GMDvYrAhWDkB2DyFMn8gU8I8Bg0fT3JGT6iEB7P8"
 
 persistence:
   enabled: true
