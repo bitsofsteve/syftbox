@@ -1,5 +1,6 @@
 # Production configuration for SyftBox Server
 # Includes ingress, TLS, and production-grade resources
+# IMPORTANT: Blob storage (MinIO/S3) is REQUIRED
 
 image:
   repository: openmined/syftbox-server
@@ -37,12 +38,23 @@ ingress:
       hosts:
         - syftbox.example.com
 
-# Optional: Enable blob storage
+# Blob storage is REQUIRED
+# Option 1: Use AWS S3
 # blobStore:
-#   enabled: true
-#   endpoint: "http://minio:9000"
-#   bucket: "syftbox"
-#   existingSecret: "minio-credentials"
+#   bucketName: "my-syftbox-bucket"
+#   region: "us-east-1"
+#   existingSecret: "s3-credentials"
+#   accessKeyKey: "aws-access-key-id"
+#   secretKeyKey: "aws-secret-access-key"
+
+# Option 2: Use MinIO in the same cluster
+blobStore:
+  bucketName: "syftbox"
+  region: "us-east-1"
+  endpoint: "http://minio:9000"
+  existingSecret: "minio-credentials"
+  accessKeyKey: "access-key"
+  secretKeyKey: "secret-key"
 
 persistence:
   enabled: true

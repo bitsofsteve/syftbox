@@ -1,5 +1,6 @@
 # Development configuration for SyftBox Server
 # Auth disabled for local development
+# IMPORTANT: Blob storage (MinIO/S3) is REQUIRED
 
 image:
   repository: openmined/syftbox-server
@@ -13,6 +14,16 @@ server:
   env: DEV
   authEnabled: "0"
   emailEnabled: "0"
+
+# Blob storage is REQUIRED - configure MinIO or S3
+# For local development, use MinIO:
+#   helm install minio bitnami/minio --set auth.rootUser=minioadmin --set auth.rootPassword=minioadmin
+blobStore:
+  bucketName: "syftbox-local"
+  region: "us-east-1"
+  endpoint: "http://minio:9000"
+  accessKey: "minioadmin"
+  secretKey: "minioadmin"
 
 persistence:
   enabled: true

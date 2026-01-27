@@ -8,13 +8,14 @@ The SyftBox server is a Go application that:
 - Manages client connections and authentication
 - Synchronizes data between connected clients
 - Provides the API for client operations
-- Supports optional S3/MinIO blob storage
+- **Requires** S3-compatible blob storage (MinIO or AWS S3)
 
 ## Prerequisites
 
 - Kubernetes 1.19+
 - Helm 3.2+
 - Persistent volume provisioner
+- **S3-compatible blob storage** (MinIO or AWS S3) - REQUIRED
 
 ## Building the Docker Image
 
@@ -32,12 +33,27 @@ docker push myregistry/syftbox-server:latest
 
 ## Installation
 
-### Quick Start
+### Step 1: Deploy MinIO (or use existing S3)
+
+The SyftBox server **requires** S3-compatible blob storage. For local development, deploy MinIO:
+
+```bash
+# Install MinIO using Bitnami chart
+helm repo add bitnami https://charts.bitnami.com/bitnami
+helm install minio bitnami/minio \
+  --namespace syftbox \
+  --create-namespace \
+  --set auth.rootUser=minioadmin \
+  --set auth.rootPassword=minioadmin \
+  --set defaultBuckets=syftbox-local
+```
+
+### Step 2: Deploy the Server
 
 ```bash
 helm install syftbox-server ./syftbox-server \
   --namespace syftbox \
-  --create-namespace
+  -f examples/values-development.yaml
 ```
 
 ### Development Mode
@@ -46,7 +62,12 @@ helm install syftbox-server ./syftbox-server \
 helm install syftbox-server ./syftbox-server \
   --namespace syftbox \
   --set server.env=DEV \
-  --set server.authEnabled="0"
+  --set server.authEnabled="0" \
+  --set blobStore.bucketName=syftbox-local \
+  --set blobStore.region=us-east-1 \
+  --set blobStore.endpoint=http://minio:9000 \
+  --set blobStore.accessKey=minioadmin \
+  --set blobStore.secretKey=minioadmin
 ```
 
 ### Production with Ingress
@@ -60,7 +81,10 @@ helm install syftbox-server ./syftbox-server \
   --set ingress.className=nginx \
   --set ingress.hosts[0].host=syftbox.example.com \
   --set ingress.hosts[0].paths[0].path=/ \
-  --set ingress.hosts[0].paths[0].pathType=Prefix
+  --set ingress.hosts[0].paths[0].pathType=Prefix \
+  --set blobStore.bucketName=my-syftbox-bucket \
+  --set blobStore.region=us-east-1 \
+  --set blobStore.existingSecret=s3-credentials
 ```
 
 ## Configuration
@@ -80,11 +104,73 @@ helm install syftbox-server ./syftbox-server \
 | `service.type` | Service type | `ClusterIP` |
 | `ingress.enabled` | Enable ingress | `false` |
 | `persistence.size` | Storage size | `10Gi` |
-| `blobStore.enabled` | Enable S3/MinIO storage | `false` |
+
+### Blob Storage Parameters (REQUIRED)
+
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `blobStore.bucketName` | S3 bucket name | `syftbox` |
+| `blobStore.region` | S3 region | `us-east-1` |
+| `blobStore.endpoint` | S3 endpoint (required for MinIO) | `""` |
+| `blobStore.accessKey` | S3 access key | `""` |
+| `blobStore.secretKey` | S3 secret key | `""` |
+| `blobStore.existingSecret` | Use existing secret for credentials | `""` |
 
 ### Full Configuration
 
 See [values.yaml](values.yaml) for all available options.
+
+## Blob Storage (REQUIRED)
+
+The SyftBox server **requires** S3-compatible blob storage. This is not optional.
+
+### Option 1: MinIO (Local/Development)
+
+```yaml
+blobStore:
+  bucketName: "syftbox-local"
+  region: "us-east-1"
+  endpoint: "http://minio:9000"
+  accessKey: "minioadmin"
+  secretKey: "minioadmin"
+```
+
+### Option 2: AWS S3
+
+```yaml
+blobStore:
+  bucketName: "my-syftbox-bucket"
+  region: "us-east-1"
+  # No endpoint needed for AWS S3
+  existingSecret: "s3-credentials"
+  accessKeyKey: "aws-access-key-id"
+  secretKeyKey: "aws-secret-access-key"
+```
+
+Create the secret:
+```bash
+kubectl create secret generic s3-credentials \
+  --from-literal=aws-access-key-id=AKIAIOSFODNN7EXAMPLE \
+  --from-literal=aws-secret-access-key=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY \
+  -n syftbox
+```
+
+### Environment Variables
+
+The server uses these environment variables:
+
+| Variable | Description |
+|----------|-------------|
+| `SYFTBOX_ENV` | Environment mode (DEV/PROD) |
+| `SYFTBOX_HTTP_ADDR` | HTTP listen address |
+| `SYFTBOX_HTTP_DOMAIN` | Server domain |
+| `SYFTBOX_AUTH_ENABLED` | Enable authentication ("1"/"0") |
+| `SYFTBOX_EMAIL_ENABLED` | Enable email ("1"/"0") |
+| `SYFTBOX_BLOB_BUCKET_NAME` | S3 bucket name (REQUIRED) |
+| `SYFTBOX_BLOB_REGION` | S3 region (REQUIRED) |
+| `SYFTBOX_BLOB_ENDPOINT` | S3 endpoint (for MinIO) |
+| `SYFTBOX_BLOB_ACCESS_KEY` | S3 access key (REQUIRED) |
+| `SYFTBOX_BLOB_SECRET_KEY` | S3 secret key (REQUIRED) |
 
 ## Exposing the Server
 
@@ -123,36 +209,6 @@ ingress:
         - syftbox.example.com
 ```
 
-## Blob Storage (S3/MinIO)
-
-For production, configure external blob storage:
-
-```yaml
-blobStore:
-  enabled: true
-  endpoint: "http://minio:9000"
-  bucket: "syftbox"
-  existingSecret: "minio-credentials"
-  accessKeyKey: "access-key"
-  secretKeyKey: "secret-key"
-```
-
-### Environment Variables
-
-The server uses these environment variables:
-
-| Variable | Description |
-|----------|-------------|
-| `SYFTBOX_ENV` | Environment mode (DEV/PROD) |
-| `SYFTBOX_HTTP_ADDR` | HTTP listen address |
-| `SYFTBOX_AUTH_ENABLED` | Enable authentication ("1"/"0") |
-| `SYFTBOX_EMAIL_ENABLED` | Enable email ("1"/"0") |
-| `SYFTBOX_DOMAIN` | Server domain |
-| `SYFTBOX_BLOB_STORE_S3_ENDPOINT` | S3 endpoint |
-| `SYFTBOX_BLOB_STORE_S3_BUCKET` | S3 bucket |
-| `SYFTBOX_BLOB_STORE_S3_ACCESS_KEY` | S3 access key |
-| `SYFTBOX_BLOB_STORE_S3_SECRET_KEY` | S3 secret key |
-
 ## Private Container Registry
 
 ```bash
@@ -186,6 +242,22 @@ kubectl delete pvc -l app.kubernetes.io/instance=syftbox-server -n syftbox
 ```
 
 ## Troubleshooting
+
+### Server Not Starting - "bucket_name required"
+
+This error means blob storage is not configured. The server **requires** S3-compatible storage:
+
+```bash
+# Check if blobStore values are set
+helm get values syftbox-server -n syftbox
+
+# Ensure these are configured:
+# - blobStore.bucketName
+# - blobStore.region
+# - blobStore.accessKey
+# - blobStore.secretKey
+# - blobStore.endpoint (for MinIO)
+```
 
 ### Server Not Starting
 
@@ -222,6 +294,6 @@ kubectl run test-curl --rm -it --restart=Never --image=curlimages/curl -- \
 ## Examples
 
 See the [examples/](examples/) directory for sample configurations:
-- `values-minimal.yaml` - Minimal configuration
+- `values-minimal.yaml` - Minimal configuration with MinIO
 - `values-production.yaml` - Production-ready setup
 - `values-development.yaml` - Local development

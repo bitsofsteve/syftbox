@@ -47,31 +47,34 @@ spec:
         - name: SYFTBOX_EMAIL_ENABLED
           value: {{ .Values.server.emailEnabled | quote }}
         {{- if .Values.server.domain }}
-        - name: SYFTBOX_DOMAIN
+        - name: SYFTBOX_HTTP_DOMAIN
           value: {{ .Values.server.domain | quote }}
         {{- end }}
-        {{- if .Values.blobStore.enabled }}
-        - name: SYFTBOX_BLOB_STORE_S3_ENDPOINT
+        # Blob storage configuration (REQUIRED)
+        - name: SYFTBOX_BLOB_BUCKET_NAME
+          value: {{ .Values.blobStore.bucketName | quote }}
+        - name: SYFTBOX_BLOB_REGION
+          value: {{ .Values.blobStore.region | quote }}
+        {{- if .Values.blobStore.endpoint }}
+        - name: SYFTBOX_BLOB_ENDPOINT
           value: {{ .Values.blobStore.endpoint | quote }}
-        - name: SYFTBOX_BLOB_STORE_S3_BUCKET
-          value: {{ .Values.blobStore.bucket | quote }}
+        {{- end }}
         {{- if .Values.blobStore.existingSecret }}
-        - name: SYFTBOX_BLOB_STORE_S3_ACCESS_KEY
+        - name: SYFTBOX_BLOB_ACCESS_KEY
           valueFrom:
             secretKeyRef:
               name: {{ .Values.blobStore.existingSecret }}
               key: {{ .Values.blobStore.accessKeyKey }}
-        - name: SYFTBOX_BLOB_STORE_S3_SECRET_KEY
+        - name: SYFTBOX_BLOB_SECRET_KEY
           valueFrom:
             secretKeyRef:
               name: {{ .Values.blobStore.existingSecret }}
               key: {{ .Values.blobStore.secretKeyKey }}
-        {{- else if .Values.blobStore.accessKey }}
-        - name: SYFTBOX_BLOB_STORE_S3_ACCESS_KEY
+        {{- else }}
+        - name: SYFTBOX_BLOB_ACCESS_KEY
           value: {{ .Values.blobStore.accessKey | quote }}
-        - name: SYFTBOX_BLOB_STORE_S3_SECRET_KEY
+        - name: SYFTBOX_BLOB_SECRET_KEY
           value: {{ .Values.blobStore.secretKey | quote }}
-        {{- end }}
         {{- end }}
         {{- with .Values.server.extraEnv }}
         {{- toYaml . | nindent 8 }}
