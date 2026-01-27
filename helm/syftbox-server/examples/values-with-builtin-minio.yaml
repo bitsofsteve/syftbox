@@ -1,0 +1,34 @@
+# Configuration for SyftBox Server with built-in MinIO
+# Use this for quick testing - deploys MinIO as a subchart
+# For production, use syftbox-minio chart separately
+
+image:
+  repository: openmined/syftbox-server
+  tag: latest
+
+server:
+  env: DEV
+  authEnabled: "0"
+
+# Enable built-in MinIO (deploys as subchart)
+minio:
+  enabled: true
+  auth:
+    rootUser: "minioadmin"
+    rootPassword: "minioadmin"
+  mode: standalone
+  persistence:
+    enabled: true
+    size: 10Gi
+
+# Blob store config - endpoint auto-configured when minio.enabled=true
+blobStore:
+  bucketName: "syftbox-local"
+  region: "us-east-1"
+  # endpoint is auto-set to built-in MinIO
+  accessKey: "ptSLdKiwOi2LYQFZYEZ6"
+  secretKey: "GMDvYrAhWDkB2DyFMn8gU8I8Bg0fT3JGT6iEB7P8"
+
+persistence:
+  enabled: true
+  size: 10Gi

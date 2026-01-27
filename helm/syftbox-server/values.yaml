@@ -70,10 +70,10 @@ blobStore:
   secretKeyKey: "secret-key"
 
 # -- MinIO subchart configuration (S3-compatible object storage)
-# Enable this for local/dev deployments. Disable and configure blobStore for external S3.
+# For quick testing, set enabled=true. For production, deploy syftbox-minio separately.
 minio:
-  # -- Enable built-in MinIO deployment
-  enabled: true
+  # -- Enable built-in MinIO deployment (set false to use external MinIO/S3)
+  enabled: false
   # -- MinIO authentication
   auth:
     rootUser: "minioadmin"

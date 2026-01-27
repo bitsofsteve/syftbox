@@ -1,0 +1,29 @@
+# Configuration for SyftBox Server with external MinIO
+# Deploy MinIO first: helm install minio ./syftbox-minio -n syftbox
+
+image:
+  repository: openmined/syftbox-server
+  tag: latest
+
+server:
+  env: DEV
+  authEnabled: "0"
+
+# Disable built-in MinIO - using external deployment
+minio:
+  enabled: false
+
+# Connect to external MinIO (deployed via syftbox-minio chart)
+# Adjust the endpoint based on your MinIO release name and namespace
+blobStore:
+  bucketName: "syftbox-local"
+  region: "us-east-1"
+  # Format: http://<minio-release-name>-minio.<namespace>.svc.cluster.local:9000
+  endpoint: "http://minio-minio.syftbox.svc.cluster.local:9000"
+  # Official dev credentials from syftbox/minio/init.d/setup.sh
+  accessKey: "ptSLdKiwOi2LYQFZYEZ6"
+  secretKey: "GMDvYrAhWDkB2DyFMn8gU8I8Bg0fT3JGT6iEB7P8"
+
+persistence:
+  enabled: true
+  size: 10Gi

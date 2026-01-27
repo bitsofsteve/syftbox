@@ -1,0 +1,21 @@
+apiVersion: v2
+name: syftbox-minio
+description: MinIO object storage for SyftBox server
+type: application
+version: 0.1.0
+appVersion: "2024.12.18"
+home: https://github.com/OpenMined/syftbox
+sources:
+  - https://github.com/OpenMined/syftbox
+keywords:
+  - syftbox
+  - minio
+  - s3
+  - object-storage
+maintainers:
+  - name: OpenMined
+    url: https://openmined.org
+dependencies:
+  - name: minio
+    version: "14.x.x"
+    repository: https://charts.bitnami.com/bitnami

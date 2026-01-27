@@ -2,76 +2,90 @@
 
 Deploy SyftBox on Kubernetes for scalable, privacy-preserving data collaboration.
 
-## What is SyftBox?
-
-SyftBox is a platform for secure, privacy-preserving data collaboration. It enables:
-
-- **Data Owners** to keep data on their own infrastructure while allowing approved computations
-- **Data Scientists** to run analyses on distributed data without direct access
-- **Organizations** to collaborate on sensitive data without sharing raw information
-
-## Architecture
-
-```
-                    ┌─────────────────────────────────────────────────────────────┐
-                    │                     Kubernetes Cluster                       │
-                    │                                                              │
-                    │  ┌─────────────────────────────────────────────────────────┐│
-                    │  │                    syftbox namespace                     ││
-                    │  │                                                          ││
-┌──────────────┐    │  │  ┌──────────────────┐      ┌──────────────────┐        ││
-│   External   │    │  │  │  syftbox-server  │      │  syftbox-client  │        ││
-│    Users     │────┼──┼──│     :8080        │◄─────│  (alice)         │        ││
-│              │    │  │  │                  │      │  daemon :7938    │        ││
-└──────────────┘    │  │  │  Go binary       │      └──────────────────┘        ││
-                    │  │  └──────────────────┘                                   ││
-                    │  │           ▲                 ┌──────────────────┐        ││
-                    │  │           │                 │  syftbox-client  │        ││
-                    │  │           └─────────────────│  (bob)           │        ││
-                    │  │                             │  daemon :7938    │        ││
-                    │  │                             └──────────────────┘        ││
-                    │  └─────────────────────────────────────────────────────────┘│
-                    └─────────────────────────────────────────────────────────────┘
-```
-
 ## Charts
 
 | Chart | Description | Port |
 |-------|-------------|------|
 | [syftbox-server](./syftbox-server/) | Central synchronization server | 8080 |
 | [syftbox-client](./syftbox-client/) | Client daemon | 7938 |
+| [syftbox-minio](./syftbox-minio/) | MinIO object storage (required by server) | 9000 |
 
-## Quick Start
+## Architecture
 
-### Prerequisites
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           Kubernetes Cluster                                 │
+│                                                                              │
+│  ┌────────────────────────────────────────────────────────────────────────┐ │
+│  │                          syftbox namespace                              │ │
+│  │                                                                         │ │
+│  │  ┌─────────────┐     ┌──────────────────┐     ┌──────────────────┐    │ │
+│  │  │   MinIO     │◄────│  syftbox-server  │◄────│  syftbox-client  │    │ │
+│  │  │   :9000     │     │     :8080        │     │  (alice) :7938   │    │ │
+│  │  │             │     │                  │     └──────────────────┘    │ │
+│  │  │  S3 Bucket  │     │  Go binary       │                              │ │
+│  │  └─────────────┘     └──────────────────┘     ┌──────────────────┐    │ │
+│  │                               ▲               │  syftbox-client  │    │ │
+│  │                               └───────────────│  (bob) :7938     │    │ │
+│  │                                               └──────────────────┘    │ │
+│  └────────────────────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+## Prerequisites
 
 - Kubernetes 1.19+
 - Helm 3.2+
 - kubectl configured for your cluster
 - Storage provisioner (for persistent volumes)
 
-### 1. Deploy the Server
+## Quick Start
+
+### Option A: Separate MinIO (Recommended for Production)
+
+Deploy MinIO separately, then connect the server:
 
 ```bash
-# Create namespace
+# 1. Create namespace
 kubectl create namespace syftbox
 
-# Install server
+# 2. Deploy MinIO
+helm dependency update ./syftbox-minio
+helm install minio ./syftbox-minio --namespace syftbox
+
+# 3. Deploy server (connects to MinIO)
+helm dependency update ./syftbox-server
 helm install syftbox-server ./syftbox-server \
-  --namespace syftbox
-```
+  --namespace syftbox \
+  -f syftbox-server/examples/values-with-external-minio.yaml
 
-### 2. Deploy a Client
-
-```bash
-# Install client connected to server
+# 4. Deploy client
 helm install alice ./syftbox-client \
   --namespace syftbox \
-  --set client.email=alice@example.com \
-  --set client.server.url=http://syftbox-server-syftbox-server:8080
+  --set client.email=alice@example.com
 ```
 
-### 3. Verify Deployment
+### Option B: Built-in MinIO (Quick Testing)
+
+Deploy everything together (MinIO as subchart):
+
+```bash
+# 1. Create namespace
+kubectl create namespace syftbox
+
+# 2. Deploy server with built-in MinIO
+helm dependency update ./syftbox-server
+helm install syftbox-server ./syftbox-server \
+  --namespace syftbox \
+  -f syftbox-server/examples/values-with-builtin-minio.yaml
+
+# 3. Deploy client
+helm install alice ./syftbox-client \
+  --namespace syftbox \
+  --set client.email=alice@example.com
+```
+
+### Verify Deployment
 
 ```bash
 # Check all pods are running
@@ -79,13 +93,14 @@ kubectl get pods -n syftbox
 
 # Check services
 kubectl get svc -n syftbox
+
+# View server logs
+kubectl logs -l app.kubernetes.io/name=syftbox-server -n syftbox
 ```
 
 ## Building Docker Images
 
 SyftBox is written in Go. Build images from the [syftbox repository](https://github.com/OpenMined/syftbox):
-
-### Server Image
 
 ```bash
 # Clone the repo
@@ -95,154 +110,129 @@ cd syftbox
 # Build server image
 docker build -f docker/Dockerfile.server -t myregistry/syftbox-server:latest .
 
-# Push to registry
-docker push myregistry/syftbox-server:latest
-```
-
-### Client Image
-
-```bash
 # Build client image
 docker build -f docker/Dockerfile.client -t myregistry/syftbox-client:latest .
 
 # Push to registry
+docker push myregistry/syftbox-server:latest
 docker push myregistry/syftbox-client:latest
 ```
 
-### Using Different Registries
+## Configuration
 
-**Docker Hub:**
-```bash
-docker build -f docker/Dockerfile.server -t openmined/syftbox-server:latest .
-docker push openmined/syftbox-server:latest
-```
+### Server Key Parameters
 
-**GitHub Container Registry (GHCR):**
-```bash
-docker build -f docker/Dockerfile.server -t ghcr.io/openmined/syftbox-server:latest .
-docker push ghcr.io/openmined/syftbox-server:latest
-```
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `server.env` | Environment (DEV/PROD) | `PROD` |
+| `server.authEnabled` | Enable authentication | `"1"` |
+| `minio.enabled` | Deploy MinIO as subchart | `false` |
+| `blobStore.endpoint` | MinIO/S3 endpoint | (required) |
+| `blobStore.bucketName` | S3 bucket name | `syftbox-local` |
+| `blobStore.accessKey` | S3 access key | (official dev key) |
 
-**Azure Container Registry (ACR):**
-```bash
-az acr login --name myregistry
-docker build -f docker/Dockerfile.server -t myregistry.azurecr.io/syftbox-server:latest .
-docker push myregistry.azurecr.io/syftbox-server:latest
-```
+### Client Key Parameters
 
-**Amazon ECR:**
-```bash
-aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 123456789.dkr.ecr.us-east-1.amazonaws.com
-docker build -f docker/Dockerfile.server -t 123456789.dkr.ecr.us-east-1.amazonaws.com/syftbox-server:latest .
-docker push 123456789.dkr.ecr.us-east-1.amazonaws.com/syftbox-server:latest
-```
+| Parameter | Description | Default |
+|-----------|-------------|---------|
+| `client.email` | Client identity (required) | `user@example.com` |
+| `client.server.url` | Server URL | `http://syftbox-server:8080` |
+| `client.daemonPort` | Daemon API port | `7938` |
+
+See individual chart READMEs for full configuration options.
 
 ## Deployment Scenarios
 
-### Development (Local)
+### Development
 
 ```bash
 # Server with auth disabled
 helm install syftbox-server ./syftbox-server \
   --namespace syftbox \
+  -f syftbox-server/examples/values-with-builtin-minio.yaml \
   --set server.env=DEV \
-  --set server.authEnabled="0" \
-  --set persistence.size=1Gi
+  --set server.authEnabled="0"
 
 # Client
 helm install dev-client ./syftbox-client \
   --namespace syftbox \
-  --set client.email=dev@example.com \
-  --set client.server.url=http://syftbox-server-syftbox-server:8080 \
-  --set persistence.size=1Gi
+  --set client.email=dev@example.com
 ```
 
 ### Production
 
 ```bash
-# Server with ingress and blob storage
+# Deploy MinIO separately with proper storage
+helm install minio ./syftbox-minio \
+  --namespace syftbox \
+  --set minio.persistence.size=100Gi \
+  --set minio.auth.rootPassword=CHANGE_ME
+
+# Server with ingress
 helm install syftbox-server ./syftbox-server \
   --namespace syftbox \
+  -f syftbox-server/examples/values-with-external-minio.yaml \
   --set server.env=PROD \
   --set server.domain=syftbox.example.com \
   --set ingress.enabled=true \
-  --set ingress.className=nginx \
-  --set ingress.hosts[0].host=syftbox.example.com \
-  --set ingress.hosts[0].paths[0].path=/ \
-  --set ingress.hosts[0].paths[0].pathType=Prefix \
-  --set persistence.size=100Gi
+  --set ingress.className=nginx
 
-# Client
+# Clients
 helm install alice ./syftbox-client \
   --namespace syftbox \
   --set client.email=alice@example.com \
-  --set client.server.url=https://syftbox.example.com \
-  --set persistence.size=20Gi
+  --set client.server.url=https://syftbox.example.com
 ```
 
 ### Multiple Clients
 
 ```bash
-# Deploy multiple clients
 for user in alice bob carol; do
   helm install $user ./syftbox-client \
     --namespace syftbox \
-    --set client.email=${user}@example.com \
-    --set client.server.url=http://syftbox-server-syftbox-server:8080
+    --set client.email=${user}@example.com
 done
 ```
 
-## Configuration
+## Using External S3 (AWS)
 
-### Server Configuration
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `image.repository` | Image repository | `openmined/syftbox-server` |
-| `server.port` | Server port | `8080` |
-| `server.env` | Environment (DEV/PROD) | `PROD` |
-| `server.authEnabled` | Enable authentication | `"1"` |
-| `service.type` | Service type | `ClusterIP` |
-| `ingress.enabled` | Enable ingress | `false` |
-| `persistence.size` | Storage size | `10Gi` |
-| `blobStore.enabled` | Enable S3/MinIO storage | `false` |
-
-See [syftbox-server/values.yaml](./syftbox-server/values.yaml) for full options.
-
-### Client Configuration
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `image.repository` | Image repository | `openmined/syftbox-client` |
-| `client.email` | Client identity (required) | `user@example.com` |
-| `client.server.url` | Server URL | `http://syftbox-server:8080` |
-| `client.daemonPort` | Daemon API port | `7938` |
-| `persistence.size` | Storage size | `5Gi` |
-
-See [syftbox-client/values.yaml](./syftbox-client/values.yaml) for full options.
-
-## Private Container Registry
+To use AWS S3 instead of MinIO:
 
 ```bash
-# Create secret
-kubectl create secret docker-registry my-registry-secret \
-  --docker-server=myregistry.example.com \
-  --docker-username=user \
-  --docker-password=pass \
-  -n syftbox
-
-# Use in Helm
 helm install syftbox-server ./syftbox-server \
-  --set image.repository=myregistry.example.com/syftbox-server \
-  --set imagePullSecrets[0].name=my-registry-secret \
-  -n syftbox
+  --namespace syftbox \
+  --set minio.enabled=false \
+  --set blobStore.bucketName=my-syftbox-bucket \
+  --set blobStore.region=us-east-1 \
+  --set blobStore.endpoint="" \
+  --set blobStore.existingSecret=aws-credentials
 ```
 
-## Upgrading
+## Troubleshooting
+
+### Server shows "bucket_name required" error
+
+MinIO/S3 is not configured. Either:
+1. Enable built-in MinIO: `--set minio.enabled=true`
+2. Or deploy syftbox-minio separately and configure `blobStore.endpoint`
+
+### Server can't connect to MinIO
+
+Check the MinIO service is running:
+```bash
+kubectl get svc -n syftbox | grep minio
+kubectl logs -l app.kubernetes.io/name=minio -n syftbox
+```
+
+### Clients can't connect to server
 
 ```bash
-helm upgrade syftbox-server ./syftbox-server -f values.yaml -n syftbox
-helm upgrade alice ./syftbox-client -f alice-values.yaml -n syftbox
+# Check server is running
+kubectl get pods -l app.kubernetes.io/name=syftbox-server -n syftbox
+
+# Test connectivity from within cluster
+kubectl run test-curl --rm -it --restart=Never --image=curlimages/curl -- \
+  curl -v http://syftbox-server-syftbox-server:8080/health
 ```
 
 ## Uninstalling
@@ -251,37 +241,15 @@ helm upgrade alice ./syftbox-client -f alice-values.yaml -n syftbox
 # Uninstall releases
 helm uninstall syftbox-server -n syftbox
 helm uninstall alice -n syftbox
+helm uninstall minio -n syftbox
 
 # Clean up PVCs (data will be lost)
-kubectl delete pvc -l app.kubernetes.io/name=syftbox-server -n syftbox
-kubectl delete pvc -l app.kubernetes.io/name=syftbox-client -n syftbox
+kubectl delete pvc --all -n syftbox
 
 # Delete namespace
 kubectl delete namespace syftbox
 ```
 
-## Development
-
-### Linting Charts
-
-```bash
-helm lint ./syftbox-server
-helm lint ./syftbox-client
-```
-
-### Testing Templates
-
-```bash
-helm template test ./syftbox-server
-helm template test ./syftbox-client --set client.email=test@example.com
-```
-
-## Troubleshooting
-
-See the troubleshooting sections in individual chart READMEs:
-- [Server Troubleshooting](./syftbox-server/README.md#troubleshooting)
-- [Client Troubleshooting](./syftbox-client/README.md#troubleshooting)
-
 ## License
 
-Apache 2.0 - See [LICENSE](../LICENSE) for details.
+Apache 2.0

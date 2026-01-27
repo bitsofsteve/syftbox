@@ -1,0 +1,48 @@
+# SyftBox MinIO - Default Values
+# Standalone MinIO deployment for SyftBox
+
+# -- SyftBox-specific configuration
+syftbox:
+  # -- Bucket name for SyftBox data
+  bucketName: "syftbox-local"
+  # -- Region for the bucket
+  region: "us-east-1"
+  # -- Access key for SyftBox server (from official syftbox/minio/init.d/setup.sh)
+  accessKey: "ptSLdKiwOi2LYQFZYEZ6"
+  # -- Secret key for SyftBox server
+  secretKey: "GMDvYrAhWDkB2DyFMn8gU8I8Bg0fT3JGT6iEB7P8"
+
+# -- MinIO subchart configuration
+minio:
+  # -- MinIO root credentials
+  auth:
+    rootUser: "minioadmin"
+    rootPassword: "minioadmin"
+
+  # -- MinIO mode (standalone for dev, distributed for prod)
+  mode: standalone
+
+  # -- Persistence configuration
+  persistence:
+    enabled: true
+    size: 20Gi
+    # storageClass: ""
+
+  # -- Service configuration
+  service:
+    type: ClusterIP
+    ports:
+      api: 9000
+      console: 9001
+
+  # -- Resources
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+  # -- Disable default buckets (we create via init job)
+  defaultBuckets: ""
