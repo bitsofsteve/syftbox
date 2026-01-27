@@ -28,6 +28,12 @@ spec:
       serviceAccountName: {{ include "syftbox-server.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- if .Values.minio.enabled }}
+      initContainers:
+      - name: wait-for-minio
+        image: busybox:1.36
+        command: ['sh', '-c', 'until nc -z {{ include "syftbox-server.fullname" . }}-minio 9000; do echo "Waiting for MinIO..."; sleep 2; done; echo "MinIO is ready!"']
+      {{- end }}
       containers:
       - name: {{ .Chart.Name }}
         securityContext:
@@ -56,9 +62,13 @@ spec:
           value: {{ .Values.blobStore.bucketName | quote }}
         - name: SYFTBOX_BLOB_REGION
           value: {{ .Values.blobStore.region | quote }}
-        {{- if .Values.blobStore.endpoint }}
         - name: SYFTBOX_BLOB_ENDPOINT
+        {{- if .Values.blobStore.endpoint }}
           value: {{ .Values.blobStore.endpoint | quote }}
+        {{- else if .Values.minio.enabled }}
+          value: "http://{{ include "syftbox-server.fullname" . }}-minio:9000"
+        {{- else }}
+          value: ""
         {{- end }}
         {{- if .Values.blobStore.existingSecret }}
         - name: SYFTBOX_BLOB_ACCESS_KEY

@@ -1,0 +1,6 @@
+dependencies:
+- name: minio
+  repository: https://charts.bitnami.com/bitnami
+  version: 14.10.5
+digest: sha256:106f4b6d5e33f914c044ad4de1cbcab473b5f5930ecf4430847841c12db04488
+generated: "2026-01-27T17:06:40.746237104Z"

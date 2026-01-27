@@ -49,23 +49,51 @@ server:
 
 # -- Blob storage configuration (MinIO/S3) - REQUIRED
 # The SyftBox server requires S3-compatible blob storage (MinIO or AWS S3)
+# By default, uses the built-in MinIO subchart. Set minio.enabled=false for external S3.
 blobStore:
   # -- S3 bucket name (REQUIRED)
-  bucketName: "syftbox"
+  bucketName: "syftbox-local"
   # -- S3 region (REQUIRED, e.g., "us-east-1")
   region: "us-east-1"
-  # -- S3 endpoint URL (required for MinIO, optional for AWS S3)
+  # -- S3 endpoint URL (auto-configured when using built-in MinIO)
+  # Leave empty to auto-detect from minio subchart, or set for external S3
   endpoint: ""
-  # -- S3 access key (use existingSecret in production)
-  accessKey: ""
-  # -- S3 secret key (use existingSecret in production)
-  secretKey: ""
-  # -- Use existing secret for S3 credentials
+  # -- S3 access key (auto-configured when using built-in MinIO)
+  accessKey: "ptSLdKiwOi2LYQFZYEZ6"
+  # -- S3 secret key (auto-configured when using built-in MinIO)
+  secretKey: "GMDvYrAhWDkB2DyFMn8gU8I8Bg0fT3JGT6iEB7P8"
+  # -- Use existing secret for S3 credentials (overrides accessKey/secretKey)
   existingSecret: ""
   # -- Key in secret for access key
   accessKeyKey: "access-key"
   # -- Key in secret for secret key
   secretKeyKey: "secret-key"
+
+# -- MinIO subchart configuration (S3-compatible object storage)
+# Enable this for local/dev deployments. Disable and configure blobStore for external S3.
+minio:
+  # -- Enable built-in MinIO deployment
+  enabled: true
+  # -- MinIO authentication
+  auth:
+    rootUser: "minioadmin"
+    rootPassword: "minioadmin"
+  # -- Default buckets to create
+  defaultBuckets: "syftbox-local"
+  # -- MinIO mode (standalone for dev, distributed for prod)
+  mode: standalone
+  # -- Persistence for MinIO data
+  persistence:
+    enabled: true
+    size: 10Gi
+  # -- MinIO resources
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 
 # -- Kubernetes Service configuration
 service:
